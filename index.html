@@ -182,14 +182,25 @@ const $ = (id) => document.getElementById(id);
 let state = { skin: "snow-night", ornament: "star", tree: null, isOwner: false, modalBlessing: null };
 
 async function rpc(fn, args) {
-  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
-    body: JSON.stringify(args || {})
-  });
-  const data = await r.json().catch(() => null);
-  if (!r.ok) throw new Error((data && (data.message || data.hint)) || "请求失败，请稍后再试");
-  return data;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+        body: JSON.stringify(args || {})
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((data && (data.message || data.hint)) || "请求失败，请稍后再试");
+      return data;
+    } catch (e) {
+      lastErr = e;
+      // 服务器已明确拒绝（校验类错误）不重试；网络抖动才重试
+      if (e && e.message && !/fetch|network|load failed/i.test(e.message)) throw e;
+      await new Promise(res => setTimeout(res, 800 * (attempt + 1)));
+    }
+  }
+  throw lastErr || new Error("网络不太顺，请稍后再试");
 }
 function showMsg(id, text, ok) { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
 function myTrees() { try { return JSON.parse(localStorage.getItem("ctmb_my_trees") || "{}"); } catch { return {}; } }
