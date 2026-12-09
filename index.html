@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>圣诞树留言箱</title>
+<meta name="description" content="来给我的圣诞树挂个祝福吧，留言先保密，平安夜 20:00 一起拆开。">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #ffd97a; --red: #e4574d; --green: #2f9e6e; --ink: #fff7e8;
+    --panel: rgba(12, 22, 44, .72); --panel2: rgba(255,255,255,.08);
+  }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); min-height: 100dvh; overflow-x: hidden; }
+  body.skin-snow-night { background: linear-gradient(180deg, #0a1730 0%, #12305c 55%, #1d4a73 100%); }
+  body.skin-pink { background: linear-gradient(180deg, #2b1638 0%, #5c2a5e 55%, #8a4a7d 100%); }
+  body.skin-fireplace { background: linear-gradient(180deg, #241108 0%, #4a2410 55%, #6e3a1a 100%); }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .wrap { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { text-align: center; padding: 10px 0 4px; }
+  header .kicker { font-size: 13px; letter-spacing: .3em; color: var(--gold); }
+  header h1 { font-size: 30px; margin: 6px 0 4px; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+  .lockline { display: inline-block; margin-top: 8px; padding: 6px 14px; border: 1px solid rgba(255,217,122,.55); border-radius: 999px; font-size: 14px; background: rgba(0,0,0,.25); }
+  .countdown { font-size: 15px; margin-top: 8px; opacity: .95; }
+  .countdown b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .scene { position: relative; margin: 14px auto 6px; width: min(92vw, 430px); aspect-ratio: 430 / 520; }
+  .tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 14px 28px rgba(0,0,0,.4)); }
+  .ornament { position: absolute; transform: translate(-50%, -50%); text-align: center; cursor: pointer; background: none; border: 0; color: inherit; z-index: 3; }
+  .ornament .ball { width: 34px; height: 34px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: #2a1a05; box-shadow: 0 3px 10px rgba(0,0,0,.45), inset 0 -4px 8px rgba(0,0,0,.25), inset 0 3px 6px rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.5); }
+  .ornament .tag { margin-top: 2px; font-size: 10px; line-height: 1.1; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px #000; background: rgba(0,0,0,.28); padding: 1px 5px; border-radius: 999px; }
+  .ornament.opened .ball { box-shadow: 0 0 18px 4px rgba(255,217,122,.75); }
+  .sign { text-align: center; margin: 2px auto 0; font-size: 15px; background: rgba(0,0,0,.3); display: table; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); }
+  .steps { display: flex; gap: 6px; justify-content: center; margin: 16px 0 4px; font-size: 12px; opacity: .95; flex-wrap: wrap; }
+  .steps span { background: var(--panel2); padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); }
+  .card { background: var(--panel); border: 1px solid rgba(255,255,255,.2); border-radius: 18px; padding: 18px; margin-top: 16px; backdrop-filter: blur(8px); }
+  .card h2 { font-size: 19px; margin-bottom: 6px; }
+  .card p.hint { font-size: 13px; opacity: .85; line-height: 1.6; }
+  label { display: block; font-size: 13px; margin: 14px 0 6px; opacity: .92; }
+  input[type=text], textarea, select { width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.94); color: #222; padding: 12px; font-size: 16px; }
+  textarea { min-height: 96px; resize: vertical; }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; }
+  .btn { display: inline-block; width: 100%; text-align: center; border: 0; cursor: pointer; border-radius: 999px; padding: 14px 18px; font-size: 16px; font-weight: 700; margin-top: 16px; }
+  .btn-gold { background: linear-gradient(180deg, #ffe29a, #f4b942); color: #3a2403; }
+  .btn-red { background: linear-gradient(180deg, #ff8a7a, #e4574d); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,.12); color: var(--ink); border: 1px solid rgba(255,255,255,.4); font-weight: 600; }
+  .btn.small { width: auto; padding: 9px 16px; font-size: 14px; margin-top: 10px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .pickrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .pick { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: var(--ink); border-radius: 999px; padding: 8px 12px; cursor: pointer; font-size: 14px; }
+  .pick.on { background: var(--gold); color: #3a2403; border-color: var(--gold); font-weight: 700; }
+  .msg { margin-top: 12px; font-size: 14px; line-height: 1.6; padding: 10px 12px; border-radius: 12px; display: none; }
+  .msg.ok { display: block; background: rgba(47,158,110,.25); border: 1px solid rgba(47,158,110,.7); }
+  .msg.err { display: block; background: rgba(228,87,77,.25); border: 1px solid rgba(228,87,77,.7); }
+  .treelist { display: grid; gap: 8px; margin-top: 10px; }
+  .treelist button { text-align: left; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); color: var(--ink); border-radius: 12px; padding: 11px 14px; font-size: 15px; cursor: pointer; }
+  .modal { position: fixed; inset: 0; z-index: 10; background: rgba(4,8,20,.72); display: none; place-items: center; padding: 18px; }
+  .modal.show { display: grid; }
+  .modal .sheet { background: #fffaf0; color: #33240f; max-width: 420px; width: 100%; border-radius: 20px; padding: 24px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .modal .sheet .who { font-size: 14px; color: #8a6a2f; }
+  .modal .sheet .text { font-size: 19px; line-height: 1.75; margin: 12px 0 4px; white-space: pre-wrap; word-break: break-word; }
+  .modal .sheet .locked { font-size: 16px; line-height: 1.7; margin: 12px 0 4px; color: #6b5836; }
+  footer { text-align: center; font-size: 12px; opacity: .75; margin-top: 26px; line-height: 1.7; }
+  .codebig { font-size: 26px; letter-spacing: .18em; color: var(--gold); font-weight: 800; text-align: center; margin: 8px 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="skin-snow-night">
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <div class="kicker">CHRISTMAS TREE MESSAGE BOX</div>
+    <h1 id="pageTitle">圣诞树留言箱</h1>
+    <div><span class="lockline" id="lockLine">平安夜 20:00 一起拆开</span></div>
+    <div class="countdown" id="countdown"></div>
+  </header>
+
+  <div class="scene" id="scene">
+    <svg class="tree-svg" viewBox="0 0 430 520" aria-hidden="true">
+      <defs>
+        <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#57c98b"/><stop offset="1" stop-color="#1f7a4d"/>
+        </linearGradient>
+      </defs>
+      <polygon points="215,58 128,178 302,178" fill="url(#tg)"/>
+      <polygon points="215,138 98,282 332,282" fill="url(#tg)"/>
+      <polygon points="215,228 72,398 358,398" fill="url(#tg)"/>
+      <rect x="198" y="398" width="34" height="42" rx="5" fill="#7a4a21"/>
+      <polygon points="215,18 224,42 250,43 230,59 237,84 215,69 193,84 200,59 180,43 206,42" fill="#ffd97a" stroke="#e0a93e"/>
+      <g fill="#fff" opacity=".85"><ellipse cx="160" cy="168" rx="30" ry="7"/><ellipse cx="262" cy="262" rx="36" ry="8"/><ellipse cx="150" cy="378" rx="42" ry="9"/></g>
+      <g><rect x="92" y="448" width="52" height="40" rx="5" fill="#e4574d"/><rect x="113" y="448" width="9" height="40" fill="#ffd97a"/>
+      <rect x="288" y="448" width="52" height="40" rx="5" fill="#4d7de4"/><rect x="309" y="448" width="9" height="40" fill="#ffd97a"/>
+      <rect x="192" y="456" width="46" height="34" rx="5" fill="#f4b942"/><rect x="211" y="456" width="8" height="34" fill="#e4574d"/></g>
+    </svg>
+    <div id="ornaments"></div>
+  </div>
+  <div class="sign" id="treeSign">种一棵树，朋友来挂祝福</div>
+  <div class="steps"><span>1 种一棵树</span><span>2 朋友来挂祝福</span><span>3 平安夜一起拆开</span></div>
+
+  <!-- 首页 -->
+  <section id="viewHome">
+    <div class="card">
+      <h2>种我的圣诞树</h2>
+      <p class="hint">种好后把链接发给朋友，他们的祝福会挂上你的树，内容保密到平安夜 20:00。</p>
+      <label for="ownerName">你的名字</label>
+      <input type="text" id="ownerName" maxlength="20" placeholder="例如：许念">
+      <label>选一棵树的样子</label>
+      <div class="pickrow" id="skinPick">
+        <button class="pick on" data-skin="snow-night">雪夜绿</button>
+        <button class="pick" data-skin="pink">粉色雪夜</button>
+        <button class="pick" data-skin="fireplace">壁炉暖光</button>
+      </div>
+      <button class="btn btn-gold" id="createBtn">种树，生成我的链接</button>
+      <div class="msg" id="homeMsg"></div>
+    </div>
+    <div class="card">
+      <h2>给朋友的树挂祝福</h2>
+      <p class="hint">输入朋友给你的 6 位树号。</p>
+      <div class="row">
+        <input type="text" id="codeInput" maxlength="6" placeholder="树号，如 A56BY9" style="text-transform:uppercase">
+      </div>
+      <button class="btn btn-red" id="goCodeBtn">去挂祝福</button>
+      <div id="myTreesBox"></div>
+    </div>
+  </section>
+
+  <!-- 树页 -->
+  <section id="viewTree" class="hidden">
+    <div class="card" id="hangCard">
+      <h2 id="hangTitle">挂个祝福吧</h2>
+      <p class="hint">留言先保密，到点才能拆开。树主现在只能看到你的名字，看不到内容。</p>
+      <label for="authorName">你的署名（可以匿名）</label>
+      <input type="text" id="authorName" maxlength="20" placeholder="猜猜我是谁">
+      <label for="blessingText">祝福内容</label>
+      <textarea id="blessingText" maxlength="200" placeholder="写一句想对 TA 说的话……"></textarea>
+      <label>选一个挂件</label>
+      <div class="pickrow" id="ornPick"></div>
+      <button class="btn btn-red" id="hangBtn">挂上这棵树</button>
+      <div class="msg" id="treeMsg"></div>
+    </div>
+    <div class="card">
+      <h2>邀请更多朋友</h2>
+      <p class="hint">把链接或海报发出去，树会越挂越满。</p>
+      <div class="codebig" id="treeCodeBig"></div>
+      <button class="btn btn-gold" id="copyLinkBtn">复制邀请文案和链接</button>
+      <button class="btn btn-ghost" id="posterBtn">生成分享海报图</button>
+      <button class="btn btn-ghost" id="plantOwnBtn">我也要种一棵树</button>
+    </div>
+    <div class="card hidden" id="ownerCard">
+      <h2>树主管理</h2>
+      <p class="hint">这是你的树。平安夜 20:00 后点挂件就能拆开祝福；现在可以删除不当留言。</p>
+      <button class="btn btn-ghost" id="refreshBtn">刷新这棵树</button>
+    </div>
+  </section>
+
+  <footer>留言内容由服务器保管，2026 年 12 月 24 日 20:00（北京时间）前任何人都看不到。<br>圣诞树留言箱 · 网页版</footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="who" id="modalWho"></div>
+    <div id="modalBody"></div>
+    <button class="btn btn-gold small" id="modalClose">好</button>
+    <button class="btn btn-ghost small hidden" id="modalDelete" style="color:#b03a32;border-color:#e5b4ae">删除这条祝福</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://hmfuishjvdtvmnyureya.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhtZnVpc2hqdmR0dm1ueXVyZXlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Nzc2OTQsImV4cCI6MjExMjM1MzY5NH0.PaEOLgMKZE3JwhMBqBSOjvLlisZdVNLmqE3xqTxAEiw";
+const UNLOCK_ISO = "2026-12-24T20:00:00+08:00";
+const ORNAMENTS = [
+  { id: "star", label: "星星", sym: "★", color: "#ffd97a" },
+  { id: "bell", label: "铃铛", sym: "♪", color: "#f4b942" },
+  { id: "gift", label: "礼物", sym: "▣", color: "#ff9d94" },
+  { id: "snowball", label: "雪球", sym: "●", color: "#eef6ff" },
+  { id: "heart", label: "爱心", sym: "♥", color: "#ff8fb3" },
+  { id: "candy", label: "糖果", sym: "✦", color: "#ffb3d9" },
+  { id: "deer", label: "小鹿", sym: "✿", color: "#ffc98a" },
+  { id: "envelope", label: "信封", sym: "✉", color: "#b7e3c8" }
+];
+const $ = (id) => document.getElementById(id);
+let state = { skin: "snow-night", ornament: "star", tree: null, isOwner: false, modalBlessing: null };
+
+async function rpc(fn, args) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+    body: JSON.stringify(args || {})
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && (data.message || data.hint)) || "请求失败，请稍后再试");
+  return data;
+}
+function showMsg(id, text, ok) { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+function myTrees() { try { return JSON.parse(localStorage.getItem("ctmb_my_trees") || "{}"); } catch { return {}; } }
+function saveMyTree(code, token, name) { const m = myTrees(); m[code] = { token, name }; localStorage.setItem("ctmb_my_trees", JSON.stringify(m)); }
+function treeLink(code) { return location.origin + location.pathname + "#/tree/" + code; }
+
+/* 挂件位置：沿树形螺旋排布，最多 99 个 */
+function slotPos(i) {
+  const rows = [ [50,20], [42,27],[58,27], [36,35],[50,34],[64,35], [30,43],[44,42],[58,42],[70,43],
+    [26,51],[39,50],[52,50],[65,50],[74,52], [22,60],[34,59],[47,59],[60,59],[72,60],
+    [19,68],[31,67],[44,67],[57,67],[69,68],[79,69], [24,76],[38,75],[52,75],[66,75] ];
+  if (i < rows.length) return rows[i];
+  const t = i - rows.length, y = 24 + (t % 12) * 4.6, spread = 6 + (y - 20) * .45;
+  return [50 + Math.sin(t * 2.4) * spread, y];
+}
+function renderOrnaments() {
+  const box = $("ornaments"); box.innerHTML = "";
+  if (!state.tree) return;
+  state.tree.blessings.forEach((b) => {
+    const o = ORNAMENTS.find(x => x.id === b.ornament) || ORNAMENTS[0];
+    const [x, y] = slotPos(b.position || 0);
+    const btn = document.createElement("button");
+    btn.className = "ornament" + (state.tree.unlocked ? " opened" : "");
+    btn.style.left = x + "%"; btn.style.top = y + "%";
+    btn.innerHTML = `<span class="ball" style="background:${o.color}">${o.sym}</span><span class="tag"></span>`;
+    btn.querySelector(".tag").textContent = b.author_name;
+    btn.addEventListener("click", () => openBlessing(b));
+    box.appendChild(btn);
+  });
+}
+function openBlessing(b) {
+  state.modalBlessing = b;
+  $("modalWho").textContent = "来自 " + b.author_name;
+  const body = $("modalBody"); body.innerHTML = "";
+  const div = document.createElement("div");
+  if (state.tree && state.tree.unlocked && b.message) {
+    div.className = "text"; div.textContent = b.message;
+  } else {
+    div.className = "locked"; div.textContent = "这条祝福还锁着，平安夜 20:00 一起拆开。";
+  }
+  body.appendChild(div);
+  $("modalDelete").classList.toggle("hidden", !state.isOwner);
+  $("modal").classList.add("show");
+}
+$("modalClose").addEventListener("click", () => $("modal").classList.remove("show"));
+$("modalDelete").addEventListener("click", async () => {
+  const b = state.modalBlessing; if (!b) return;
+  const token = (myTrees()[state.tree.code] || {}).token || "";
+  try { await rpc("delete_blessing", { p_code: state.tree.code, p_owner_token: token, p_blessing_id: b.id }); $("modal").classList.remove("show"); await loadTree(state.tree.code); }
+  catch (e) { alert(e.message); }
+});
+
+function tickCountdown() {
+  const diff = new Date(UNLOCK_ISO) - new Date();
+  const el = $("countdown");
+  if (diff <= 0) { el.innerHTML = "已经到点啦，点挂件拆开祝福吧"; $("lockLine").textContent = "平安夜拆开时间到"; return; }
+  const d = Math.floor(diff / 864e5), h = Math.floor(diff / 36e5) % 24, m = Math.floor(diff / 6e4) % 60, s = Math.floor(diff / 1e3) % 60;
+  el.innerHTML = `还有 <b>${d}</b> 天 <b>${h}</b> 小时 <b>${m}</b> 分 <b>${s}</b> 秒`;
+}
+setInterval(tickCountdown, 1000); tickCountdown();
+
+/* 雪花 */
+(function snow() {
+  const c = $("snow"), ctx = c.getContext("2d"); let W, H, flakes = [];
+  function size() { W = c.width = innerWidth; H = c.height = innerHeight; }
+  size(); addEventListener("resize", size);
+  for (let i = 0; i < 90; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, v: .0006 + Math.random() * .0016, p: Math.random() * 6.28 });
+  (function loop(t) {
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = "rgba(255,255,255,.85)";
+    flakes.forEach(f => { f.y += f.v; if (f.y > 1) f.y = -0.02; const x = (f.x + Math.sin(t / 1600 + f.p) * .012) * W; ctx.beginPath(); ctx.arc(x, f.y * H, f.r, 0, 6.28); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })(0);
+})();
+
+/* 选择器 */
+$("skinPick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-skin]"); if (!b) return;
+  state.skin = b.dataset.skin; document.body.className = "skin-" + state.skin;
+  document.querySelectorAll("#skinPick .pick").forEach(x => x.classList.toggle("on", x === b));
+});
+const ornPick = $("ornPick");
+ORNAMENTS.forEach(o => {
+  const b = document.createElement("button"); b.className = "pick" + (o.id === "star" ? " on" : ""); b.textContent = o.sym + " " + o.label; b.dataset.id = o.id;
+  b.addEventListener("click", () => { state.ornament = o.id; ornPick.querySelectorAll(".pick").forEach(x => x.classList.toggle("on", x === b)); });
+  ornPick.appendChild(b);
+});
+
+function renderMyTrees() {
+  const m = myTrees(), codes = Object.keys(m), box = $("myTreesBox");
+  if (!codes.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<label>我的树</label><div class="treelist"></div>`;
+  const list = box.querySelector(".treelist");
+  codes.forEach(code => {
+    const b = document.createElement("button"); b.textContent = `${m[code].name} 的圣诞树 · ${code}`;
+    b.addEventListener("click", () => { location.hash = "#/tree/" + code; });
+    list.appendChild(b);
+  });
+}
+
+$("createBtn").addEventListener("click", async () => {
+  const name = $("ownerName").value.trim();
+  if (!name) return showMsg("homeMsg", "先填你的名字", false);
+  $("createBtn").disabled = true;
+  try {
+    const r = await rpc("create_tree", { p_owner_name: name, p_skin: state.skin });
+    saveMyTree(r.code, r.owner_token, name);
+    location.hash = "#/tree/" + r.code;
+  } catch (e) { showMsg("homeMsg", e.message, false); }
+  $("createBtn").disabled = false;
+});
+$("goCodeBtn").addEventListener("click", () => {
+  const code = $("codeInput").value.trim().toUpperCase();
+  if (code.length !== 6) return showMsg("homeMsg", "树号是 6 位", false);
+  location.hash = "#/tree/" + code;
+});
+$("plantOwnBtn").addEventListener("click", () => { location.hash = "#/"; });
+$("refreshBtn").addEventListener("click", () => state.tree && loadTree(state.tree.code));
+
+$("hangBtn").addEventListener("click", async () => {
+  const msg = $("blessingText").value.trim();
+  if (!msg) return showMsg("treeMsg", "先写一句祝福", false);
+  $("hangBtn").disabled = true;
+  try {
+    await rpc("add_blessing", { p_code: state.tree.code, p_author_name: $("authorName").value.trim(), p_message: msg, p_ornament: state.ornament });
+    $("blessingText").value = "";
+    showMsg("treeMsg", "挂好啦。平安夜 20:00，TA 会拆开你的祝福。", true);
+    await loadTree(state.tree.code);
+  } catch (e) { showMsg("treeMsg", e.message, false); }
+  $("hangBtn").disabled = false;
+});
+
+$("copyLinkBtn").addEventListener("click", async () => {
+  const t = state.tree;
+  const text = `来给我的圣诞树挂个祝福吧🎄 留言先保密，平安夜 20:00 一起拆开。打开链接写一句就行。树号：${t.code} ${treeLink(t.code)}`;
+  try { await navigator.clipboard.writeText(text); showMsg("treeMsg", "邀请文案已复制，去发给朋友吧", true); }
+  catch { prompt("复制这段邀请文案：", text); }
+});
+
+$("posterBtn").addEventListener("click", () => {
+  const t = state.tree, c = document.createElement("canvas"); c.width = 1080; c.height = 1440;
+  const x = c.getContext("2d");
+  const grads = { "snow-night": ["#0a1730", "#1d4a73"], pink: ["#2b1638", "#8a4a7d"], fireplace: ["#241108", "#6e3a1a"] };
+  const g = x.createLinearGradient(0, 0, 0, 1440); g.addColorStop(0, grads[t.skin][0]); g.addColorStop(1, grads[t.skin][1]);
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1440);
+  x.fillStyle = "rgba(255,255,255,.85)";
+  for (let i = 0; i < 160; i++) { x.beginPath(); x.arc(Math.random() * 1080, Math.random() * 1440, 1 + Math.random() * 3, 0, 6.28); x.fill(); }
+  x.textAlign = "center"; x.fillStyle = "#ffd97a"; x.font = "600 34px sans-serif"; x.fillText("圣 诞 树 留 言 箱", 540, 110);
+  x.fillStyle = "#fff7e8"; x.font = "800 76px sans-serif"; x.fillText("来给我的圣诞树", 540, 210); x.fillText("挂个祝福吧", 540, 300);
+  x.font = "500 34px sans-serif"; x.fillText(t.owner_name + " 的圣诞树 · 平安夜 20:00 一起拆开", 540, 365);
+  const tri = (cx, top, w, h, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(cx, top); x.lineTo(cx - w / 2, top + h); x.lineTo(cx + w / 2, top + h); x.closePath(); x.fill(); };
+  tri(540, 430, 340, 230, "#57c98b"); tri(540, 580, 470, 270, "#2f9e6e"); tri(540, 750, 600, 300, "#1f7a4d");
+  x.fillStyle = "#7a4a21"; x.fillRect(512, 1050, 56, 66);
+  x.fillStyle = "#ffd97a"; x.font = "64px sans-serif"; x.fillText("★", 540, 445);
+  t.blessings.slice(0, 18).forEach((b, i) => { const [px, py] = slotPos(b.position || i); x.beginPath(); x.arc(240 + px * 6, 430 + py * 6.2, 17, 0, 6.28); x.fillStyle = (ORNAMENTS.find(o => o.id === b.ornament) || ORNAMENTS[0]).color; x.fill(); });
+  x.fillStyle = "#fff7e8"; x.font = "700 40px sans-serif"; x.fillText("树号 " + t.code, 540, 1230);
+  x.font = "400 28px sans-serif"; x.fillText("留言先保密，到点才能拆开", 540, 1285);
+  x.font = "400 24px sans-serif"; x.fillText(treeLink(t.code), 540, 1345);
+  const a = document.createElement("a"); a.download = "圣诞树-" + t.code + ".png"; a.href = c.toDataURL("image/png"); a.click();
+});
+
+async function loadTree(code) {
+  const t = await rpc("get_tree", { p_code: code });
+  if (!t) { alert("没有找到这棵树，检查一下树号"); location.hash = "#/"; return; }
+  state.tree = t;
+  document.body.className = "skin-" + t.skin;
+  $("pageTitle").textContent = t.owner_name + " 的圣诞树";
+  $("treeSign").textContent = `${t.owner_name} 的树 · 收到 ${t.blessing_count} 个祝福`;
+  $("hangTitle").textContent = `给 ${t.owner_name} 挂个祝福吧`;
+  $("treeCodeBig").textContent = "树号 " + t.code;
+  $("hangCard").classList.toggle("hidden", t.unlocked);
+  const token = (myTrees()[t.code] || {}).token;
+  state.isOwner = token ? await rpc("verify_owner", { p_code: t.code, p_owner_token: token }).catch(() => false) : false;
+  $("ownerCard").classList.toggle("hidden", !state.isOwner);
+  renderOrnaments();
+}
+
+async function route() {
+  const m = location.hash.match(/^#\/tree\/([A-Za-z0-9]{6})/);
+  if (m) {
+    $("viewHome").classList.add("hidden"); $("viewTree").classList.remove("hidden");
+    try { await loadTree(m[1].toUpperCase()); } catch (e) { alert(e.message); }
+  } else {
+    state.tree = null; renderOrnaments();
+    $("viewTree").classList.add("hidden"); $("viewHome").classList.remove("hidden");
+    $("pageTitle").textContent = "圣诞树留言箱"; $("treeSign").textContent = "种一棵树，朋友来挂祝福";
+    document.body.className = "skin-" + state.skin;
+    renderMyTrees();
+  }
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
