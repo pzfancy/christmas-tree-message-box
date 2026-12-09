@@ -9,12 +9,19 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --gold: #ffd97a; --red: #e4574d; --green: #2f9e6e; --ink: #fff7e8;
-    --panel: rgba(12, 22, 44, .72); --panel2: rgba(255,255,255,.08);
+    --panel: rgba(26, 20, 10, .7); --panel2: rgba(255,246,229,.09);
   }
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); min-height: 100dvh; overflow-x: hidden; }
-  body.skin-snow-night { background: linear-gradient(180deg, #0a1730 0%, #12305c 55%, #1d4a73 100%); }
-  body.skin-pink { background: linear-gradient(180deg, #2b1638 0%, #5c2a5e 55%, #8a4a7d 100%); }
-  body.skin-fireplace { background: linear-gradient(180deg, #241108 0%, #4a2410 55%, #6e3a1a 100%); }
+  body.skin-snow-night { background: radial-gradient(900px 460px at 50% -4%, rgba(242,193,78,.26), transparent 62%), radial-gradient(640px 420px at 88% 106%, rgba(228,87,77,.16), transparent 60%), linear-gradient(180deg, #0d2417 0%, #173d27 48%, #4a3319 115%); }
+  body.skin-pink { background: radial-gradient(900px 460px at 50% -4%, rgba(255,179,200,.28), transparent 62%), radial-gradient(640px 420px at 88% 106%, rgba(242,193,78,.18), transparent 60%), linear-gradient(180deg, #38142a 0%, #6e2743 52%, #8a4a3a 115%); }
+  body.skin-fireplace { background: radial-gradient(900px 460px at 50% -4%, rgba(242,193,78,.3), transparent 62%), radial-gradient(640px 420px at 12% 106%, rgba(228,87,77,.2), transparent 60%), linear-gradient(180deg, #241108 0%, #4a2410 52%, #7a451f 115%); }
+  .garland { display: block; width: 100%; height: auto; margin: 0 auto; }
+  .garland .bulb { animation: twinkle 2.6s ease-in-out infinite; }
+  .garland .bulb:nth-child(3n) { animation-delay: .7s; }
+  .garland .bulb:nth-child(4n) { animation-delay: 1.3s; }
+  @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  .giftrow { display: flex; justify-content: center; gap: 16px; margin: 18px 0 2px; font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { .garland .bulb { animation: none; } }
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   .wrap { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
   header { text-align: center; padding: 10px 0 4px; }
@@ -67,6 +74,21 @@
 <body class="skin-snow-night">
 <canvas id="snow"></canvas>
 <div class="wrap">
+  <svg class="garland" viewBox="0 0 560 54" aria-hidden="true">
+    <path d="M0 6 Q 140 44 280 20 T 560 6" fill="none" stroke="rgba(255,246,229,.35)" stroke-width="2"/>
+    <g>
+      <circle class="bulb" cx="40" cy="17" r="5" fill="#f2c14e"/>
+      <circle class="bulb" cx="95" cy="26" r="5" fill="#e4574d"/>
+      <circle class="bulb" cx="150" cy="30" r="5" fill="#7fc97f"/>
+      <circle class="bulb" cx="205" cy="29" r="5" fill="#fff3d6"/>
+      <circle class="bulb" cx="260" cy="24" r="5" fill="#f2c14e"/>
+      <circle class="bulb" cx="315" cy="21" r="5" fill="#e4574d"/>
+      <circle class="bulb" cx="370" cy="20" r="5" fill="#7fc97f"/>
+      <circle class="bulb" cx="425" cy="21" r="5" fill="#fff3d6"/>
+      <circle class="bulb" cx="480" cy="19" r="5" fill="#f2c14e"/>
+      <circle class="bulb" cx="530" cy="13" r="5" fill="#e4574d"/>
+    </g>
+  </svg>
   <header>
     <div class="kicker">CHRISTMAS TREE MESSAGE BOX</div>
     <h1 id="pageTitle">圣诞树留言箱</h1>
@@ -152,7 +174,8 @@
     </div>
   </section>
 
-  <footer>留言内容由服务器保管，2026 年 12 月 24 日 20:00（北京时间）前任何人都看不到。<br>圣诞树留言箱 · 网页版</footer>
+  <div class="giftrow" aria-hidden="true"><span>🎁</span><span>🔔</span><span>🦌</span><span>🎄</span><span>⭐</span><span>🍬</span></div>
+  <footer>留言内容由服务器保管，2026 年 12 月 24 日 20:00（北京时间）前任何人都看不到。<br>圣诞树留言箱 · 网页版 · <a href="./secret.html" style="color:var(--gold);text-decoration:none;font-weight:700">写一封定时留言 →</a></footer>
 </div>
 
 <div class="modal" id="modal">
