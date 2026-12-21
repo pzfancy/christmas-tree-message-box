@@ -276,10 +276,20 @@ $("modalDelete").addEventListener("click", async () => {
   catch (e) { alert(e.message); }
 });
 
+let unlockRefreshTried = false;
 function tickCountdown() {
   const diff = new Date(UNLOCK_ISO) - new Date();
   const el = $("countdown");
-  if (diff <= 0) { el.innerHTML = "已经到点啦，点挂件拆开祝福吧"; $("lockLine").textContent = "平安夜拆开时间到"; return; }
+  if (diff <= 0) {
+    el.innerHTML = "已经到点啦，点挂件拆开祝福吧"; $("lockLine").textContent = "平安夜拆开时间到";
+    // 页面在解锁前打开、一直停留到点时，祝福数据还是锁定版：自动重新拉一次，
+    // 免得点挂件仍显示“还锁着”、非得手动刷新。只刷新数据，不自动拆开任何祝福。
+    if (!unlockRefreshTried && state.tree && !state.tree.unlocked) {
+      unlockRefreshTried = true;
+      loadTree(state.tree.code).catch(() => { unlockRefreshTried = false; });
+    }
+    return;
+  }
   const d = Math.floor(diff / 864e5), h = Math.floor(diff / 36e5) % 24, m = Math.floor(diff / 6e4) % 60, s = Math.floor(diff / 1e3) % 60;
   el.innerHTML = `还有 <b>${d}</b> 天 <b>${h}</b> 小时 <b>${m}</b> 分 <b>${s}</b> 秒`;
 }
